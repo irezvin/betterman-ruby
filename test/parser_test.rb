@@ -21,6 +21,9 @@ class ParserTest < Minitest::Test
       [3, "-depth"],
       [3, "-warn, -nowarn"],
       [4, "short"],
+      [1, "VARIABLES"],
+      [2, "user.name, user.email, author.name, author.email"],
+      [2, "committer.name, committer.email, tagger.name, tagger.email"],
       [1, "BUGS"]
     ], outline
   end

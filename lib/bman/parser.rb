@@ -6,6 +6,8 @@ module BMan
     MIN_PROSE_LENGTH = 30
     INLINE_TAG = /\A(?<indent> *)(?<tag>\S(?:.*?\S)??)(?<gap> {2,})\S/
     SENTENCE_END = /[.?!:]\z/
+    NAME_LIST = /\A\S+(?:, \S+)*\z/
+    WRAPPED_NAME_LIST = /\A(?:\S+, )*\S+,\z/
     UNTAGGED_SECTIONS = ["SYNOPSIS"].freeze
     BULLETS = ["•", "·", "◦"].freeze
 
@@ -13,11 +15,12 @@ module BMan
       @lines = lines
       @root = Node.new(title: title, kind: :root, start_line: 0)
       @stack = [@root]
+      @tag_end = -1
     end
 
     def parse
       owners = @lines.each_index.map do |index|
-        visit(index) unless @lines[index].blank?
+        visit(index) unless @lines[index].blank? || index <= @tag_end
         @stack.last
       end
 
@@ -106,11 +109,26 @@ module BMan
     end
 
     def hanging_tag(index)
-      line = @lines[index]
-      return unless deeper_line_after(index)
+      last = last_tag_line(index)
+      return unless deeper_line_after(last)
 
-      title = line.text.strip
-      title if option_like?(line) || plain_tag?(title)
+      title = @lines[index..last].map { |line| line.text.strip }.join(" ")
+      return unless option_like?(@lines[index]) || plain_tag?(title)
+
+      @tag_end = last
+      title
+    end
+
+    def last_tag_line(index)
+      index += 1 while wraps_onto_next_line?(index)
+      index
+    end
+
+    def wraps_onto_next_line?(index)
+      line = @lines[index]
+      following = @lines[index + 1]
+      following && !following.blank? && following.indent == line.indent &&
+        line.text.strip.match?(WRAPPED_NAME_LIST)
     end
 
     def deeper_line_after(index)
@@ -146,7 +164,9 @@ module BMan
     end
 
     def plain_tag?(title)
-      title.length <= MAX_PLAIN_TAG_LENGTH && !title.match?(SENTENCE_END)
+      return false if title.match?(SENTENCE_END)
+
+      title.length <= MAX_PLAIN_TAG_LENGTH || title.match?(NAME_LIST)
     end
   end
 end

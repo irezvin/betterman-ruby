@@ -41,6 +41,14 @@ module ManFixtures
 
                 Back in the warn item.
 
+    #{bold "VARIABLES"}
+         user.name, user.email, author.name, author.email
+             Who you are.
+
+         committer.name, committer.email, tagger.name,
+         tagger.email
+             Who committed.
+
     #{bold "BUGS"}
          #{bold "GNU find"}.  Has none.
 

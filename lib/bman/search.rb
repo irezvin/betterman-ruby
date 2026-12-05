@@ -65,8 +65,7 @@ module BMan
       node = @document.node_at(match.line)
       return 3 unless node.start_line == match.line && !node.root?
 
-      title_start = @document.lines[match.line].text.index(node.title)
-      offset = match.columns.begin - title_start
+      offset = match.columns.begin - node.indent
       return 3 if offset.negative? || offset >= node.title.length
       return 2 unless offset.zero?
 
