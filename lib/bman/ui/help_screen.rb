@@ -24,7 +24,7 @@ module BMan
           m, o            menu of neighbouring headings (or click the top bar)
                           in the menu, h and l go up and down a level
           tab, shift-tab  switch between the page and the tree
-          in the tree     j k move, h l fold, pgup pgdn page, enter or click opens
+          in the tree     j k pgup pgdn home end move the page too, h l fold
           t               show or hide the tree
 
         References to other pages (xargs(1), or links between Markdown files)

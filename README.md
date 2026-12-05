@@ -35,7 +35,9 @@ ln -s "$PWD/bin/bman" ~/.local/bin/bman
 | `ctrl-n` `ctrl-p` | next and previous match while still typing the search |
 | `esc` | clear the search and the tree filter |
 | `m` or `o`, or click the top bar | menu of neighbouring headings |
-| `tab` or `shift-tab` | switch focus between page and tree (`j` `k` `h` `l` `enter`, `pgup` `pgdn`) |
+| `tab` or `shift-tab` | switch focus between page and tree |
+| `j` `k` `pgup` `pgdn` `home` `end` in the tree | move through entries, with the page following |
+| `h` `l` in the tree | fold and unfold |
 | `t` | show or hide the tree |
 | `r`, then the highlighted letter | open a reference such as `xargs(1)` |
 | `}` `{` | select the next or previous reference |

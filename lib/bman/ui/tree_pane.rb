@@ -3,7 +3,7 @@ module BMan
     class TreePane
       Row = Data.define(:node, :level, :expanded)
 
-      attr_reader :cursor
+      attr_accessor :cursor
 
       def initialize(document)
         @document = document
@@ -11,6 +11,7 @@ module BMan
         @toggled_in_filter = {}
         @filter = nil
         @current = document.root
+        @unfolded_for = nil
         @cursor = nil
         @offset = 0
         @follow = true
@@ -46,6 +47,7 @@ module BMan
       end
 
       def draw(screen, area, focused:)
+        @unfolded_for = nil unless focused
         visible = rows
         @height = area.height
         keep_in_view(visible, focused ? @cursor : @current) if @follow
@@ -57,6 +59,7 @@ module BMan
       end
 
       def focus
+        @unfolded_for = @current
         @cursor = nearest_visible(@current)
         @follow = true
       end
@@ -69,6 +72,10 @@ module BMan
         @cursor = visible[(position + step).clamp(0, visible.size - 1)].node
         @follow = true
       end
+
+      def move_to_first = move(-rows.size)
+
+      def move_to_last = move(rows.size)
 
       def move_page(direction)
         step = direction * [@height - 1, 1].max
@@ -135,7 +142,7 @@ module BMan
       def toggles = @filter ? @toggled_in_filter : @toggled
 
       def expanded?(node)
-        toggles.fetch(node) { !@filter.nil? || @current.lineage.include?(node) }
+        toggles.fetch(node) { !@filter.nil? || (@unfolded_for || @current).lineage.include?(node) }
       end
 
       def toggle(node)

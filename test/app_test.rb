@@ -135,6 +135,17 @@ class AppTest < Minitest::Test
     refute_includes run_app(*followed, :backspace, :backspace), "second - the other page"
   end
 
+  def test_shows_each_entry_while_moving_through_the_outline
+    assert_includes run_app(:tab, :down), "FIRST(1) › DETAILS"
+    assert_includes run_app(:tab, :down, :down, :up), "FIRST(1) › DETAILS"
+  end
+
+  def test_home_and_end_move_to_the_ends_of_the_outline
+    assert_includes run_app(:tab, :end), "FIRST(1) › SEE ALSO"
+    assert_includes run_app(:tab, :end, :home), "FIRST(1) › NAME"
+    assert_includes run_app(:tab, :end, :home), "tab page"
+  end
+
   def test_can_start_with_the_outline_focused
     assert_includes run_app(focus_outline: true), "tab page"
     assert_includes run_app(:down, :enter, focus_outline: true), "FIRST(1) › DETAILS"

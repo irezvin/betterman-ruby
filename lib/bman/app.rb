@@ -82,6 +82,7 @@ module BMan
 
       @tree.current = current_node
       @tree.filter = tree_filter
+      @tree.focus if @mode == :tree && !@tree.cursor
 
       screen = UI::Screen.new
       breadcrumb.draw(screen, 0, active: @dropdown&.segment)
@@ -172,16 +173,24 @@ module BMan
 
     def handle_tree_key(key)
       case key
-      in "j" | :down then @tree.move(1)
-      in "k" | :up then @tree.move(-1)
-      in :page_down then @tree.move_page(1)
-      in :page_up then @tree.move_page(-1)
-      in "l" | :right then @tree.expand
-      in "h" | :left then @tree.collapse
+      in "j" | :down then browse_tree { @tree.move(1) }
+      in "k" | :up then browse_tree { @tree.move(-1) }
+      in :page_down then browse_tree { @tree.move_page(1) }
+      in :page_up then browse_tree { @tree.move_page(-1) }
+      in "g" | :home then browse_tree { @tree.move_to_first }
+      in "G" | :end then browse_tree { @tree.move_to_last }
+      in "l" | :right then browse_tree { @tree.expand }
+      in "h" | :left then browse_tree { @tree.collapse }
       in :enter then jump_to(@tree.cursor) if @tree.cursor
       in :tab then @mode = :page
       else handle_page_key(key)
       end
+    end
+
+    def browse_tree
+      before = @tree.cursor
+      yield
+      jump_to(@tree.cursor) unless @tree.cursor == before
     end
 
     def handle_typing_key(key)
@@ -233,10 +242,15 @@ module BMan
         open_menu(segment) if segment
       elsif over_tree && mouse.row <= body_height
         node = @tree.click(mouse.row - 1, mouse.col)
-        jump_to(node) if node
+        choose_in_tree(node) if node
       elsif (reference = reference_under(mouse))
         follow(reference)
       end
+    end
+
+    def choose_in_tree(node)
+      @tree.cursor = node
+      jump_to(node)
     end
 
     def handle_menu_mouse(mouse)
