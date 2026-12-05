@@ -1,13 +1,14 @@
 module BMan
   class Node
-    attr_reader :title, :kind, :indent, :start_line, :parent, :children
+    attr_reader :title, :kind, :indent, :start_line, :parent, :children, :anchor
 
-    def initialize(title:, kind:, start_line:, indent: 0, parent: nil)
+    def initialize(title:, kind:, start_line:, indent: 0, parent: nil, anchor: nil)
       @title = title
       @kind = kind
       @start_line = start_line
       @indent = indent
       @parent = parent
+      @anchor = anchor
       @children = []
       parent&.children&.push(self)
     end

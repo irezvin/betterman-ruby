@@ -1,6 +1,6 @@
 # BetterMan (`bman`)
 
-A man page viewer that understands the structure of a page:
+A man page and Markdown viewer that understands the structure of a page:
 sections, subsections and tagged items such as `EXPRESSION › GLOBAL OPTIONS › -depth`.
 
 Needs Ruby 3.4 and man-db. No gems are required to run it.
@@ -9,6 +9,7 @@ Needs Ruby 3.4 and man-db. No gems are required to run it.
 bin/bman find
 bin/bman 5 crontab
 bin/bman --outline find
+bin/bman README.md
 rake test
 ```
 
@@ -57,11 +58,24 @@ Only following a reference adds to the history. Back and forward move between pa
 page comes back as you left it: scroll position, search, selected reference and tree folds.
 Moving around inside a page adds nothing.
 
+## Markdown
+
+Files ending in `.md`, `.markdown`, `.mdown` or `.mkd` open the same way as man pages.
+Headings form the tree. Links to Markdown files that exist, and to headings such as
+`#keys` or `other.md#setup`, work like references. Other links show their address.
+Tables are drawn with box characters, or listed row by row when they have too many columns.
+
+This is a subset of Markdown: headings, paragraphs, emphasis, code, lists, task lists,
+quotes, rules, tables and links. HTML is mostly dropped, and wide characters such as
+emoji can push table borders out of line.
+
 ## Reading the code
 
 | File | Responsibility |
 |---|---|
+| `lib/bman/source.rb` | picks a source for a page |
 | `lib/bman/man_source.rb` | runs `man` and captures its output |
+| `lib/bman/markdown_source.rb`, `markdown/` | parses and lays out Markdown |
 | `lib/bman/styled_line.rb` | decodes bold and italic |
 | `lib/bman/parser.rb` | turns indentation into a tree |
 | `lib/bman/node.rb`, `document.rb` | the tree and the page |

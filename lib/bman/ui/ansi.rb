@@ -6,6 +6,7 @@ module BMan
         dim: "2",
         italic: "3;32",
         italic_fallback: "4;32",
+        code: "38;5;180",
         reference: "4;36",
         selected_reference: "97;45;1",
         hint: "97;41;1",

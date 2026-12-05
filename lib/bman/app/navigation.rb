@@ -66,8 +66,16 @@ module BMan
         @mode = :page
         @search = @selected = @pinned_line = nil
         @history.push(origin)
+        jump_to_anchor(reference.fragment) if reference.fragment
       rescue Error => error
         @notice = error.message.lines.first.to_s.strip
+      end
+
+      def jump_to_anchor(anchor)
+        node = @document.node_for_anchor(anchor)
+        return @notice = "no heading ##{anchor}" unless node
+
+        jump_to(node)
       end
     end
   end

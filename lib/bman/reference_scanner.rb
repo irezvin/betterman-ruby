@@ -23,10 +23,14 @@ module BMan
     def build(number, match)
       span = Reference::Span.new(line: number, columns: match.begin(0)...match.end(0))
       head = split_head(number, match.begin(0))
-      return Reference.new(name: match[:name], section: match[:section], spans: [span]) unless head
+      return reference(match[:name], match[:section], [span]) unless head
 
       head_span = Reference::Span.new(line: number - 1, columns: head.begin(0)...head.end(0))
-      Reference.new(name: head[0] + match[:name], section: match[:section], spans: [head_span, span])
+      reference(head[0] + match[:name], match[:section], [head_span, span])
+    end
+
+    def reference(name, section, spans)
+      Reference.new(name: name, label: "#{name}(#{section})", arguments: [section, name], spans: spans)
     end
 
     def split_head(number, column)

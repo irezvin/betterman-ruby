@@ -26,6 +26,8 @@ class AppTest < Minitest::Test
   }.freeze
 
   class Source
+    def self.for(arguments) = new(arguments)
+
     def initialize(arguments)
       @name = arguments.last
     end

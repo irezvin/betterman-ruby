@@ -1,12 +1,12 @@
 module BMan
   class Library
-    def initialize(source: ManSource)
+    def initialize(source: Source)
       @source = source
       @documents = {}
     end
 
     def load(arguments, width)
-      @documents[[arguments, width]] ||= @source.new(arguments).load(width)
+      @documents[[arguments, width]] ||= @source.for(arguments).load(width)
     end
   end
 end

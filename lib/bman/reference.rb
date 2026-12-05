@@ -1,10 +1,8 @@
 module BMan
-  class Reference < Data.define(:name, :section, :spans)
+  class Reference < Data.define(:name, :label, :arguments, :spans, :fragment)
     Span = Data.define(:line, :columns)
 
-    def label = "#{name}(#{section})"
-
-    def arguments = [section, name]
+    def initialize(fragment: nil, **attributes) = super(fragment: fragment, **attributes)
 
     def line = spans.first.line
 

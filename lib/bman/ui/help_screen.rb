@@ -3,9 +3,9 @@ module BMan
     class HelpScreen
       TEXT = <<~HELP
         What this is
-          bman shows a man page as a tree: sections, subsections and entries such as
-          options. The top bar is the path to what you are reading. The tree on the
-          left shows where it sits in the page.
+          bman shows a man page or Markdown file as a tree: sections, subsections and
+          entries such as options. The top bar is the path to what you are reading.
+          The tree on the left shows where it sits in the page.
 
         Finding things
           Press / and type. The page follows as you type and the tree keeps only the
@@ -27,7 +27,7 @@ module BMan
           in the tree     j k move, h l fold, pgup pgdn page, enter or click opens
           t               show or hide the tree
 
-        References to other pages
+        References to other pages (xargs(1), or links between Markdown files)
           r               show hint letters, then type one; q or esc hides them
           } {             select the next, previous reference
           enter, ctrl-]   open the selected reference, or click any reference

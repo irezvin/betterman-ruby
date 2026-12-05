@@ -2,10 +2,12 @@ module BMan
   class CLI
     USAGE = <<~TEXT
       Usage: bman [--outline] [section] page
+             bman [--outline] file.md
 
         bman find
         bman 5 crontab
         bman ./local-page.1
+        bman README.md
         bman --outline find    print the document tree and exit
     TEXT
 
@@ -21,9 +23,9 @@ module BMan
       outline = @arguments.delete("--outline")
 
       if outline || !interactive?
-        print_outline(ManSource.new(@arguments).load(80))
+        print_outline(Source.for(@arguments).load(80))
       else
-        App.new(Library.new, @arguments).run
+        App.new(Library.new, page_arguments).run
       end
       0
     rescue Error => error
@@ -32,6 +34,11 @@ module BMan
     end
 
     private
+
+    def page_arguments
+      markdown = @arguments.size == 1 && MarkdownSource.markdown_name?(@arguments.first)
+      markdown ? [File.expand_path(@arguments.first)] : @arguments
+    end
 
     def help
       @output.puts USAGE

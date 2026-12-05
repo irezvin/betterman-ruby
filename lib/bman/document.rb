@@ -1,11 +1,12 @@
 module BMan
   class Document
-    attr_reader :lines, :root
+    attr_reader :lines, :root, :references
 
-    def initialize(lines:, root:, owners:)
+    def initialize(lines:, root:, owners:, references: [])
       @lines = lines
       @root = root
       @owners = owners
+      @references = references
     end
 
     def title = root.title
@@ -26,8 +27,8 @@ module BMan
       end
     end
 
-    def references
-      @references ||= ReferenceScanner.new(lines).scan
+    def node_for_anchor(anchor)
+      nodes.find { |node| node.anchor == anchor.downcase }
     end
 
     def references_on(line)

@@ -24,7 +24,7 @@ module BMan
         @stack.last
       end
 
-      Document.new(lines: @lines, root: @root, owners: owners)
+      Document.new(lines: @lines, root: @root, owners: owners, references: ReferenceScanner.new(@lines).scan)
     end
 
     private
