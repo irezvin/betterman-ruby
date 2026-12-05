@@ -4,7 +4,13 @@ module BMan
       ENTER = "\e[?1049h\e[?25l\e[?7l\e[?1000h\e[?1006h"
       LEAVE = "\e[?1006l\e[?1000l\e[?7h\e[?25h\e[?1049l"
 
-      def initialize(input: $stdin, output: $stdout)
+      def self.keyboard
+        $stdin.tty? ? $stdin : File.open("/dev/tty")
+      rescue SystemCallError => error
+        raise Error, "no terminal to read keys from: #{error.message}"
+      end
+
+      def initialize(input: Terminal.keyboard, output: $stdout)
         @input = input
         @output = output
       end

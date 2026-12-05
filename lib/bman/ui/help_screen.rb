@@ -3,9 +3,9 @@ module BMan
     class HelpScreen
       TEXT = <<~HELP
         What this is
-          bman shows a man page or Markdown file as a tree: sections, subsections and
-          entries such as options. The top bar is the path to what you are reading.
-          The tree on the left shows where it sits in the page.
+          bman shows a man page, Markdown file or patch as a tree: sections, files,
+          hunks or entries such as options. The top bar is the path to what you are
+          reading. The tree on the left shows where it sits.
 
         Finding things
           Press / and type. The page follows as you type and the tree keeps only the
@@ -38,6 +38,10 @@ module BMan
 
           ctrl-left, ctrl-o, backspace     back
           ctrl-right, ctrl-\\               forward
+
+        Patches
+          Added lines are green, removed lines red. In an edited line the changed
+          part has a solid background.
 
         Leaving
           q               quit, or close this help

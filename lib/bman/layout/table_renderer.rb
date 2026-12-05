@@ -1,12 +1,12 @@
 module BMan
-  module Markdown
+  module Layout
     class TableRenderer
       MIN_COLUMN = 3
 
-      def initialize(table, inline:, width:)
-        @header = table.header.map { |cell| inline.parse(cell, style: :bold) }
-        @rows = table.rows.map { |row| Array.new(@header.size) { |column| inline.parse(row[column].to_s) } }
-        @alignments = table.alignments
+      def initialize(header:, rows:, alignments:, width:)
+        @header = header
+        @rows = rows
+        @alignments = alignments
         @width = width
       end
 

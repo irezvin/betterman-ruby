@@ -56,9 +56,9 @@ class AppTest < Minitest::Test
     end
   end
 
-  def run_app(*events)
+  def run_app(*events, **options)
     terminal = Terminal.new(events)
-    BMan::App.new(BMan::Library.new(source: Source), ["first"], terminal: terminal).run
+    BMan::App.new(BMan::Library.new(source: Source), ["first"], terminal: terminal, **options).run
     terminal.frame.gsub(/\e\[\d+;\d+H/, "\n").gsub(/\e\[[\d;?]*[a-zA-Z]/, "")
   end
 
@@ -133,6 +133,12 @@ class AppTest < Minitest::Test
     assert_includes run_app(*followed, :backspace), "second(1), missing(1)"
     assert_includes run_app(*followed, :backspace, "g", :ctrl_right, :backspace), "first - the first page"
     refute_includes run_app(*followed, :backspace, :backspace), "second - the other page"
+  end
+
+  def test_can_start_with_the_outline_focused
+    assert_includes run_app(focus_outline: true), "tab page"
+    assert_includes run_app(:down, :enter, focus_outline: true), "FIRST(1) › DETAILS"
+    refute_includes run_app(:tab, focus_outline: true), "tab page"
   end
 
   def test_reports_an_empty_history

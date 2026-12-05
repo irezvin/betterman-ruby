@@ -1,25 +1,23 @@
 module BMan
-  class MarkdownSource
+  class MarkdownSource < FileSource
     EXTENSIONS = [".md", ".markdown", ".mdown", ".mkd"].freeze
 
-    def self.markdown_name?(name) = EXTENSIONS.include?(File.extname(name).downcase)
-
-    def self.markdown_file?(path) = markdown_name?(path) && File.file?(path)
-
-    def initialize(arguments)
-      @path = File.expand_path(arguments.first)
-    end
-
-    def load(width)
-      Markdown::DocumentBuilder.new(@path, width).build(read)
-    end
+    FRONT_MATTER = /\A---\n.*?\n---\n/m
+    DEFINITION = /\A {0,3}\[(?<key>[^\]^]+)\]:[ \t]+<?(?<url>[^\s>]+)>?.*\z/
 
     private
 
-    def read
-      File.read(@path, encoding: Encoding::UTF_8).scrub
-    rescue SystemCallError => error
-      raise Error, error.message
+    def render(source, width)
+      text = source.gsub("\r\n", "\n").sub(FRONT_MATTER, "")
+      definitions, body = text.lines(chomp: true).map { it.gsub("\t", "    ") }.partition { it.match?(DEFINITION) }
+      resolver = Markdown::LinkResolver.new(directory: directory, own_arguments: @arguments)
+      inline = Markdown::InlineParser.new(resolver: resolver, definitions: definition_table(definitions))
+
+      Markdown::Renderer.new(inline: inline, width: width).render(Markdown::BlockParser.new(body).parse)
+    end
+
+    def definition_table(lines)
+      lines.to_h { |line| DEFINITION.match(line).then { [it[:key].downcase, it[:url]] } }
     end
   end
 end

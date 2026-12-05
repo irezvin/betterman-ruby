@@ -1,17 +1,15 @@
 module BMan
-  module Markdown
+  module Layout
     class DocumentBuilder
-      FRONT_MATTER = /\A---\n.*?\n---\n/m
-      DEFINITION = /\A {0,3}\[(?<key>[^\]^]+)\]:[ \t]+<?(?<url>[^\s>]+)>?.*\z/
+      CONTROL = /[[:cntrl:]]/
+      VISIBLE_BLANKS = [:added_change, :removed_change].freeze
 
-      def initialize(path, width)
-        @path = path
-        @width = width
+      def initialize(title)
+        @title = title
       end
 
-      def build(source)
-        rows = render(source)
-        raise Error, "#{@path}: the document is empty" if rows.empty?
+      def build(rows)
+        raise Error, "#{@title}: the document is empty" if rows.empty?
 
         lines = rows.map { styled_line(it) }
         root, owners = outline(rows)
@@ -20,25 +18,16 @@ module BMan
 
       private
 
-      def render(source)
-        text = source.gsub("\r\n", "\n").sub(FRONT_MATTER, "")
-        definitions, body = text.lines(chomp: true).map { it.gsub("\t", "    ") }.partition { it.match?(DEFINITION) }
-        inline = InlineParser.new(resolver: LinkResolver.new(@path), definitions: definition_table(definitions))
-
-        Renderer.new(inline: inline, width: @width).render(BlockParser.new(body).parse)
-      end
-
-      def definition_table(lines)
-        lines.to_h { |line| DEFINITION.match(line).then { [it[:key].downcase, it[:url]] } }
-      end
-
       def styled_line(row)
-        text = row.glyphs.map(&:char).join.rstrip
-        StyledLine.new(text, row.glyphs.map(&:style))
+        last = row.glyphs.rindex { visible?(it) }
+        glyphs = last ? row.glyphs[..last] : []
+        StyledLine.new(glyphs.map(&:char).join.gsub(CONTROL, " "), glyphs.map(&:style))
       end
+
+      def visible?(glyph) = !glyph.char.match?(/\s/) || VISIBLE_BLANKS.include?(glyph.style)
 
       def outline(rows)
-        root = Node.new(title: File.basename(@path), kind: :root, start_line: 0)
+        root = Node.new(title: @title, kind: :root, start_line: 0)
         stack = [[0, root]]
         slugs = Slugs.new
 
@@ -53,9 +42,10 @@ module BMan
       def open_heading(stack, heading, index, slugs)
         stack.pop while stack.last.first >= heading.level
         parent = stack.last.last
+        title = heading.text.gsub(CONTROL, " ")
         node = Node.new(
-          title: heading.text, kind: parent.root? ? :section : :subsection, start_line: index,
-          indent: heading.indent, parent: parent, anchor: slugs.claim(heading.text)
+          title: title, kind: parent.root? ? :section : :subsection, start_line: index,
+          indent: heading.indent, parent: parent, anchor: slugs.claim(title)
         )
         stack.push([heading.level, node])
       end

@@ -1,5 +1,7 @@
 module BMan
   class ManSource
+    def self.normalize(arguments) = arguments
+
     def initialize(arguments)
       @arguments = arguments
     end

@@ -9,7 +9,7 @@ module BMan
     MAX_PAGE_WIDTH = 120
     MIN_WIDTH_FOR_TREE = 70
 
-    def initialize(library, arguments, terminal: UI::Terminal.new)
+    def initialize(library, arguments, focus_outline: false, terminal: UI::Terminal.new)
       @library = library
       @history = History.new
       @terminal = terminal
@@ -27,6 +27,7 @@ module BMan
       @origin = nil
       measure
       open_page(arguments)
+      start_in_outline if focus_outline
     end
 
     def run
@@ -273,6 +274,11 @@ module BMan
       @show_tree = !@show_tree
       @mode = :page
       relayout
+    end
+
+    def start_in_outline
+      @tree.current = current_node
+      focus_tree
     end
 
     def focus_tree

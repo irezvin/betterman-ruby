@@ -1,5 +1,5 @@
 module BMan
-  module Markdown
+  module Layout
     class LinkTarget
       attr_reader :arguments, :fragment
 

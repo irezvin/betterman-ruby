@@ -1,6 +1,6 @@
 # BetterMan (`bman`)
 
-A man page and Markdown viewer that understands the structure of a page:
+A man page, Markdown and patch viewer that understands the structure of a page:
 sections, subsections and tagged items such as `EXPRESSION › GLOBAL OPTIONS › -depth`.
 
 Needs Ruby 3.4 and man-db. No gems are required to run it.
@@ -8,8 +8,11 @@ Needs Ruby 3.4 and man-db. No gems are required to run it.
 ```sh
 bin/bman find
 bin/bman 5 crontab
-bin/bman --outline find
+bin/bman --outline find     # print the outline and exit
+bin/bman -o find            # start with the outline focused
 bin/bman README.md
+bin/bman fix.patch
+git log -p | bin/bman -
 rake test
 ```
 
@@ -69,13 +72,43 @@ This is a subset of Markdown: headings, paragraphs, emphasis, code, lists, task 
 quotes, rules, tables and links. HTML is mostly dropped, and wide characters such as
 emoji can push table borders out of line.
 
+## Patches
+
+`.diff` and `.patch` files, and piped `git show`, `git log -p` or `git diff`, get an outline of
+files and changes. A change is titled by its first changed line and size, such as `178: +30 -40`. New files are
+marked `+` and deleted files `-` when the patch says so.
+Output with several commits groups the files by commit. Added and removed lines are coloured, and where a line was edited
+the changed words or characters get a solid background. A file name works as a
+reference when the file exists and `bman` can open its format.
+
+To use it for git diffs:
+
+```sh
+git config --global pager.diff 'bman -'
+git config --global pager.show 'bman -'
+```
+
+## Feeding it other formats
+
+Anything that can print Markdown can be browsed:
+
+```sh
+some-converter input | bman --format markdown -
+```
+
+Headings become the tree and links to local files become references. A format that needs its
+own layout gets a class like `lib/bman/diff_source.rb`: subclass `FileSource`, list
+`EXTENSIONS`, return layout rows from `render`, and add it to `Source::FORMATS`.
+
 ## Reading the code
 
 | File | Responsibility |
 |---|---|
-| `lib/bman/source.rb` | picks a source for a page |
+| `lib/bman/source.rb`, `file_source.rb` | picks a source for a page or a pipe |
 | `lib/bman/man_source.rb` | runs `man` and captures its output |
 | `lib/bman/markdown_source.rb`, `markdown/` | parses and lays out Markdown |
+| `lib/bman/diff_source.rb`, `diff/` | parses and lays out patches |
+| `lib/bman/layout/` | shared wrapping, tables and document building |
 | `lib/bman/styled_line.rb` | decodes bold and italic |
 | `lib/bman/parser.rb` | turns indentation into a tree |
 | `lib/bman/node.rb`, `document.rb` | the tree and the page |

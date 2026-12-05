@@ -1,5 +1,5 @@
 module BMan
-  module Markdown
+  module Layout
     module Wrapper
       module_function
 

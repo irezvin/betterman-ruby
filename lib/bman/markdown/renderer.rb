@@ -1,11 +1,8 @@
 module BMan
   module Markdown
     class Renderer
-      Row = Data.define(:glyphs, :heading) do
-        def initialize(glyphs: [], heading: nil) = super
-      end
-
-      Title = Data.define(:level, :text, :indent)
+      Glyph = Layout::Glyph
+      Row = Layout::Row
 
       BODY_INDENT = 4
       BULLETS = ["•", "◦", "▪"].freeze
@@ -37,7 +34,7 @@ module BMan
         glyphs = @inline.parse(block.text, style: :bold)
         return [] if glyphs.empty?
 
-        title = Title.new(level: block.level, text: glyphs.map(&:char).join.strip, indent: offset)
+        title = Layout::Title.new(level: block.level, text: glyphs.map(&:char).join.strip, indent: offset)
         first, *rest = indent(wrapped(glyphs, @width - offset), offset)
         [first.with(heading: title), *rest]
       end
@@ -49,14 +46,21 @@ module BMan
         in Blocks::Code(lines:) then code(lines, width)
         in Blocks::Quote(blocks:) then quote(blocks, width, depth)
         in Blocks::List(items:) then list(items, width, depth)
-        in Blocks::Table then TableRenderer.new(block, inline: @inline, width: width).render.map { row(it) }
+        in Blocks::Table then table(block, width).map { row(it) }
         in Blocks::Rule then [row(Glyph.string("─" * [width, 1].max, style: :dim))]
         end
       end
 
+      def table(block, width)
+        header = block.header.map { @inline.parse(it, style: :bold) }
+        rows = block.rows.map { |cells| Array.new(header.size) { @inline.parse(cells[it].to_s) } }
+
+        Layout::TableRenderer.new(header: header, rows: rows, alignments: block.alignments, width: width).render
+      end
+
       def row(glyphs) = Row.new(glyphs: glyphs)
 
-      def wrapped(glyphs, width) = Wrapper.wrap(glyphs, width).map { row(it) }
+      def wrapped(glyphs, width) = Layout::Wrapper.wrap(glyphs, width).map { row(it) }
 
       def indent(rows, size) = prefix(rows, Glyph.string(" " * size))
 

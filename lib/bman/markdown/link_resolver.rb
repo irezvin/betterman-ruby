@@ -3,18 +3,24 @@ module BMan
     class LinkResolver
       EXTERNAL = /\A[a-z][a-z0-9+.-]+:/i
 
-      def initialize(path)
-        @path = path
+      def initialize(directory:, own_arguments:)
+        @directory = directory
+        @own_arguments = own_arguments
       end
 
       def resolve(url)
         return if url.match?(EXTERNAL)
 
         file, fragment = url.split("#", 2)
-        target = file.to_s.empty? ? @path : File.expand_path(URI.decode_uri_component(file), File.dirname(@path))
-        return unless MarkdownSource.markdown_file?(target)
+        arguments = file.to_s.empty? ? @own_arguments : other_page(file)
+        Layout::LinkTarget.new(arguments: arguments, fragment: fragment) if arguments
+      end
 
-        LinkTarget.new(arguments: [target], fragment: fragment)
+      private
+
+      def other_page(file)
+        path = File.expand_path(URI.decode_uri_component(file), @directory)
+        [path] if Source.openable?(path)
       end
     end
   end

@@ -1,5 +1,5 @@
 module BMan
-  module Markdown
+  module Layout
     class Slugs
       def initialize
         @seen = Hash.new(0)

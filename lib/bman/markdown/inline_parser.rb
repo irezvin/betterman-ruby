@@ -1,6 +1,8 @@
 module BMan
   module Markdown
     class InlineParser
+      Glyph = Layout::Glyph
+
       BRACKETED = /\[(?<label>(?:\\.|[^\[\]]|\[(?:\\.|[^\[\]])*\])*)\]/
       DESTINATION = /\(\s*(?<url><[^>]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/
       HTML_TAG = %r{</?(?:a|b|br|center|details|div|em|h[1-6]|i|img|kbd|p|span|strong|sub|sup|summary)\b[^>]*>}i
