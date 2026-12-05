@@ -65,14 +65,15 @@ Moving around inside a page adds nothing.
 
 ## Markdown
 
-Files ending in `.md`, `.markdown`, `.mdown` or `.mkd` open the same way as man pages.
-Headings form the tree. Links to Markdown files that exist, and to headings such as
-`#keys` or `other.md#setup`, work like references. Other links show their address.
-Tables are drawn with box characters, or listed row by row when they have too many columns.
+Files ending in `.md`, `.markdown`, `.mdown` or `.mkd` open the same way as man pages. The
+text is shown as written, `#` marks included, with colour and emphasis added on top. Only
+tables are redrawn, with box characters, or listed row by row when they have too many columns.
 
-This is a subset of Markdown: headings, paragraphs, emphasis, code, lists, task lists,
-quotes, rules, tables and links. HTML is mostly dropped, and wide characters such as
-emoji can push table borders out of line.
+Headings form the tree. In a link to a Markdown file that exists, or to a heading such as
+`#keys` or `other.md#setup`, the link text works like a reference. Long lines are wrapped.
+
+Headings and tables inside block quotes are not recognised, and wide characters such as emoji
+can push table borders out of line.
 
 ## Patches
 
@@ -89,6 +90,28 @@ To use it for git diffs:
 git config --global pager.diff 'bman -'
 git config --global pager.show 'bman -'
 ```
+
+## Code blocks in Markdown
+
+Fenced blocks with a language are syntax highlighted when `python3` can import
+[Pygments](https://pygments.org). Without it, or for unlabelled blocks, code has a single colour.
+
+`diff` and `patch` blocks are drawn like patches, and each `@@` hunk becomes an entry in the
+tree under the nearest heading. A converter can use this to describe changes by structure:
+
+````markdown
+# lib/cart.rb
+## Cart
+### total
+
+```diff
+@@ -29 +29 @@
+-    total = sum
++    total = sum.round(2)
+```
+````
+
+Put names such as `__init__` in backticks inside headings, so they are not read as formatting.
 
 ## Feeding it other formats
 
@@ -111,6 +134,7 @@ own layout gets a class like `lib/bman/diff_source.rb`: subclass `FileSource`, l
 | `lib/bman/markdown_source.rb`, `markdown/` | parses and lays out Markdown |
 | `lib/bman/diff_source.rb`, `diff/` | parses and lays out patches |
 | `lib/bman/layout/` | shared wrapping, tables and document building |
+| `lib/bman/syntax/` | syntax highlighting through Pygments |
 | `lib/bman/styled_line.rb` | decodes bold and italic |
 | `lib/bman/parser.rb` | turns indentation into a tree |
 | `lib/bman/node.rb`, `document.rb` | the tree and the page |

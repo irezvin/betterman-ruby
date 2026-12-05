@@ -23,8 +23,9 @@ module BMan
       FILE_LEVEL = 2
       HUNK_LEVEL = 3
 
-      def initialize(lines)
+      def initialize(lines, fragment: false)
         @lines = lines
+        @fragment = fragment
         @index = 0
         @in_file_header = false
         @grouped_by_commit = lines.grep(COMMIT).size > 1
@@ -102,8 +103,9 @@ module BMan
       end
 
       def other
-        kind = @in_file_header && line.match?(FILE_HEADER) ? :meta : :plain
-        Line.new(text: advance, kind: kind)
+        return Line.new(text: advance, kind: :meta) if @in_file_header && line.match?(FILE_HEADER)
+
+        @fragment ? content_line(kind_of(line[0])) : Line.new(text: advance)
       end
 
       def hunk(match)
@@ -111,7 +113,7 @@ module BMan
         remaining = { old: (match[:old] || 1).to_i, new: (match[:new] || 1).to_i }
         body = []
 
-        while line && (remaining.values.any?(&:positive?) || line.start_with?("\\"))
+        while line && !line.match?(HUNK) && (remaining.values.any?(&:positive?) || line.start_with?("\\"))
           body << changed_line(remaining)
         end
 

@@ -1,14 +1,13 @@
 module BMan
   module Markdown
     module Blocks
-      Heading = Data.define(:level, :text)
-      Paragraph = Data.define(:text)
-      Code = Data.define(:lines)
-      Quote = Data.define(:blocks)
-      List = Data.define(:items)
-      ListItem = Data.define(:marker, :blocks)
-      Table = Data.define(:header, :alignments, :rows)
-      Rule = Data.define
+      Text = Data.define(:lines)
+      Verbatim = Data.define(:lines, :style)
+      Heading = Data.define(:level, :title, :lines)
+      Code = Data.define(:opening, :lines, :closing, :language, :indent) do
+        def initialize(lines:, opening: "", closing: nil, language: nil, indent: 0) = super
+      end
+      Table = Data.define(:header, :alignments, :rows, :indent)
     end
   end
 end

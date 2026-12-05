@@ -2,22 +2,29 @@ module BMan
   class MarkdownSource < FileSource
     EXTENSIONS = [".md", ".markdown", ".mdown", ".mkd"].freeze
 
-    FRONT_MATTER = /\A---\n.*?\n---\n/m
-    DEFINITION = /\A {0,3}\[(?<key>[^\]^]+)\]:[ \t]+<?(?<url>[^\s>]+)>?.*\z/
-
     private
 
     def render(source, width)
-      text = source.gsub("\r\n", "\n").sub(FRONT_MATTER, "")
-      definitions, body = text.lines(chomp: true).map { it.gsub("\t", "    ") }.partition { it.match?(DEFINITION) }
-      resolver = Markdown::LinkResolver.new(directory: directory, own_arguments: @arguments)
-      inline = Markdown::InlineParser.new(resolver: resolver, definitions: definition_table(definitions))
+      lines = source.gsub("\r\n", "\n").lines(chomp: true).map { it.gsub("\t", "    ") }
 
-      Markdown::Renderer.new(inline: inline, width: width).render(Markdown::BlockParser.new(body).parse)
+      renderer(definitions(lines), width).render(Markdown::BlockParser.new(lines).parse)
     end
 
-    def definition_table(lines)
-      lines.to_h { |line| DEFINITION.match(line).then { [it[:key].downcase, it[:url]] } }
+    def renderer(definitions, width)
+      links = { resolver: Markdown::LinkResolver.new(directory: directory, own_arguments: @arguments), definitions: definitions }
+      files = Diff::FileFinder.new([directory, Dir.pwd])
+
+      Markdown::Renderer.new(
+        inline: Markdown::InlineParser.new(**links),
+        annotator: Markdown::Annotator.new(**links),
+        code: Markdown::CodeRenderer.new(files: files, syntax: Syntax::Pygments.shared),
+        width: width
+      )
+    end
+
+    def definitions(lines)
+      lines.filter_map { Markdown::BlockParser::DEFINITION.match(it) }
+           .to_h { [it[:key].downcase, it[:url]] }
     end
   end
 end

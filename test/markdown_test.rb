@@ -49,12 +49,12 @@ class MarkdownTest < Minitest::Test
     MARKDOWN
 
     assert_equal [
-      "    ┌─────┬────────┐",
-      "    │ Key │ Action │",
-      "    ├─────┼────────┤",
-      "    │ j   │   down │",
-      "    │ a|b │     up │",
-      "    └─────┴────────┘"
+      "┌─────┬────────┐",
+      "│ Key │ Action │",
+      "├─────┼────────┤",
+      "│ j   │   down │",
+      "│ a|b │     up │",
+      "└─────┴────────┘"
     ], lines
   end
 
@@ -69,15 +69,70 @@ class MarkdownTest < Minitest::Test
     header = (1..12).map { |n| "h#{n}" }.join("|")
     lines = rendered("|#{header}|\n|#{"-|" * 12}\n|#{header.tr("h", "v")}|\n", width: 40)
 
-    assert_includes lines, "    h12: v12"
+    assert_includes lines, "h12: v12"
     assert lines.all? { |line| line.length <= 40 }
   end
 
-  def test_renders_lists_quotes_and_emphasis
-    lines = rendered("- one\n  - two\n- [x] done\n\n1. first\n\n> quoted *text*, snake_case_name\n")
+  def test_shows_the_source_as_written
+    source = <<~'MARKDOWN'
+      ---
+      title: x
+      ---
+      # Title ##
 
-    assert_equal ["    • one", "      ◦ two", "    ☑ done", "", "    1. first", "",
-                  "    │ quoted text, snake_case_name"], lines
+      Some *text*, **more**, `a_b` and \* kept
+      on two lines.
+      - one
+        - [x] two
+
+          still the second item
+
+      > quoted
+      <!-- note -->
+      ```ruby
+      x = 1
+      ```
+      Other
+      -----
+
+          indented code
+    MARKDOWN
+
+    assert_equal source.lines(chomp: true), rendered(source)
+    assert_equal ["Title", "Other"], load(source).nodes.map(&:title)
+  end
+
+  def test_styles_markup_without_removing_it
+    line = load("*it* **bo** `c*d*` snake_case_name").lines.first
+    styled = line.text.chars.zip(line.styles).chunk_while { |a, b| a.last == b.last }
+                 .filter_map { |run| [run.map(&:first).join, run.first.last] if run.first.last }
+
+    assert_equal [["*it*", :italic], ["**bo**", :bold], ["`c*d*`", :code]], styled
+  end
+
+  def test_wraps_long_lines_under_their_marker
+    lines = rendered("- alpha beta gamma delta
+> epsilon zeta eta theta
+", width: 16)
+
+    assert_equal ["- alpha beta", "  gamma delta", "> epsilon zeta", "  eta theta"], lines
+  end
+
+  def test_keeps_the_indent_of_tables_and_code_in_lists
+    lines = rendered("- item
+
+  | a |
+  |---|
+  | b |
+
+  ```
+  code
+    more
+  ```
+")
+
+    assert_equal ["- item", "", "  ┌───┐", "  │ a │", "  ├───┤", "  │ b │", "  └───┘", "",
+                  "  ```", "  code", "    more", "  ```"], lines
   end
 
   def test_links_only_to_markdown_files_that_exist_and_to_headings
@@ -93,7 +148,7 @@ class MarkdownTest < Minitest::Test
     assert_equal ["the other", "here", "by name"], page.references.map(&:label)
     assert_equal [File.join(@directory, "docs/other.md")], page.references.first.arguments
     assert_equal "other", page.references.first.fragment
-    assert_includes page.lines.map(&:text).join(" "), "missing (gone.md)"
+    assert_includes page.lines.map(&:text).join(" "), "[missing](gone.md)"
   end
 
   def test_keeps_a_wrapped_link_as_one_reference
