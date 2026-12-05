@@ -20,10 +20,25 @@ module BMan
 
     def nodes = root.descendants
 
-    def node_for_path(titles)
-      titles.reduce(root) do |node, title|
-        node.children.find { |child| child.title == title } || (break node)
+    def node_for_path(path)
+      path.reduce(root) do |node, (title, ordinal)|
+        node.children.select { |child| child.title == title }[ordinal] || (break node)
       end
+    end
+
+    def references
+      @references ||= ReferenceScanner.new(lines).scan
+    end
+
+    def references_on(line)
+      @references_by_line ||= references.flat_map { |reference| reference.spans.map { |span| [span.line, reference] } }
+                                        .group_by(&:first)
+                                        .transform_values { |pairs| pairs.map(&:last) }
+      @references_by_line.fetch(line, [])
+    end
+
+    def reference_at(line, columns)
+      references.find { |reference| reference.overlaps?(line, columns) }
     end
   end
 end

@@ -5,7 +5,7 @@ module BMan
 
       TOKEN = /\e\[<\d+;\d+;\d+[Mm]|\e\[[\d;]*[~A-Za-z]|\eO[A-Za-z]|./m
       MOUSE = /\A\e\[<(\d+);(\d+);(\d+)([Mm])\z/
-      MOUSE_ACTIONS = { 0 => :click, 64 => :wheel_up, 65 => :wheel_down }.freeze
+      MOUSE_ACTIONS = { 0 => :click, 64 => :wheel_up, 65 => :wheel_down, 128 => :back, 129 => :forward }.freeze
 
       KEYS = {
         "\e" => :escape,
@@ -18,8 +18,13 @@ module BMan
         "\u0003" => :interrupt,
         "\u0004" => :half_page_down,
         "\u000E" => :ctrl_n,
+        "\u000F" => :ctrl_o,
         "\u0010" => :ctrl_p,
         "\u0015" => :half_page_up,
+        "\u001C" => :ctrl_backslash,
+        "\u001D" => :ctrl_bracket,
+        "\e[1;5C" => :ctrl_right,
+        "\e[1;5D" => :ctrl_left,
         "\e[A" => :up,
         "\e[B" => :down,
         "\e[C" => :right,

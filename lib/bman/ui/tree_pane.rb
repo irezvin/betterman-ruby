@@ -31,6 +31,16 @@ module BMan
         @toggled_in_filter = {}
       end
 
+      def folds
+        [@toggled, @toggled_in_filter].map { |toggles| toggles.transform_keys(&:path) }
+      end
+
+      def restore_folds(folds)
+        @toggled, @toggled_in_filter = folds.map do |toggles|
+          toggles.transform_keys { |path| @document.node_for_path(path) }
+        end
+      end
+
       def rows
         rows_under(@document.root, 0)
       end

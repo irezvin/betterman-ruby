@@ -4,12 +4,16 @@ module BMan
       CODES = {
         bold: "1",
         dim: "2",
-        underline: "4;32",
+        italic: "3;32",
+        italic_fallback: "4;32",
+        reference: "4;36",
+        selected_reference: "97;45;1",
+        hint: "97;41;1",
         reverse: "7",
         match: "30;43",
-        current_match: "30;46;1",
+        current_match: "30;46",
         bar: "37;44",
-        bar_active: "30;47;1",
+        bar_active: "30;47",
         menu: "30;47",
         menu_selected: "37;44;1",
         heading: "1;33"
@@ -18,10 +22,21 @@ module BMan
       module_function
 
       def paint(text, *styles)
-        codes = styles.compact.map { |style| CODES.fetch(style) }
+        codes = styles.compact.map { |style| code(style) }
         return text if codes.empty?
 
         "\e[#{codes.join(";")}m#{text}\e[0m"
+      end
+
+      def code(style)
+        style = :italic_fallback if style == :italic && !italics?
+        CODES.fetch(style)
+      end
+
+      def italics?
+        return @italics if defined?(@italics)
+
+        @italics = system("tput", "sitm", out: File::NULL, err: File::NULL) == true
       end
 
       def fit(text, width)

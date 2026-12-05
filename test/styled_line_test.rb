@@ -1,11 +1,11 @@
 require_relative "test_helper"
 
 class StyledLineTest < Minitest::Test
-  def test_decodes_bold_and_underline_overstrikes
+  def test_decodes_bold_and_italic_overstrikes
     line = BMan::StyledLine.parse("a b\bb _\bc")
 
     assert_equal "a b c", line.text
-    assert_equal [nil, nil, :bold, nil, :underline], line.styles
+    assert_equal [nil, nil, :bold, nil, :italic], line.styles
   end
 
   def test_treats_a_bold_underscore_as_bold

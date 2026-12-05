@@ -26,6 +26,10 @@ module BMan
 
     def siblings = parent ? parent.children : [self]
 
+    def path = lineage.drop(1).map { |node| [node.title, node.ordinal] }
+
+    def ordinal = siblings.take_while { |sibling| sibling != self }.count { |sibling| sibling.title == title }
+
     def inspect = "#<Node #{kind} #{title.inspect} line=#{start_line}>"
   end
 end

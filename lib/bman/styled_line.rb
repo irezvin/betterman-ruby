@@ -20,7 +20,7 @@ module BMan
 
     def self.style_of(cluster, char)
       return nil if cluster == char
-      return :underline if cluster.start_with?("_\b") && char != "_"
+      return :italic if cluster.start_with?("_\b") && char != "_"
 
       :bold
     end

@@ -1,21 +1,32 @@
 module BMan
   class App
+    include Navigation
+    include References
+    include Help
+
     WHEEL_STEP = 3
     MIN_PAGE_WIDTH = 40
     MAX_PAGE_WIDTH = 120
     MIN_WIDTH_FOR_TREE = 70
 
-    def initialize(source, terminal: UI::Terminal.new)
-      @source = source
+    def initialize(library, arguments, terminal: UI::Terminal.new)
+      @library = library
+      @history = History.new
       @terminal = terminal
       @show_tree = true
       @mode = :page
       @search = nil
       @dropdown = nil
+      @selected = nil
+      @hints = nil
+      @help = nil
+      @mode_before_help = nil
+      @notice = nil
       @pinned_line = nil
       @running = true
+      @origin = nil
       measure
-      load_document
+      open_page(arguments)
     end
 
     def run
@@ -46,32 +57,14 @@ module BMan
 
     def body_height = [@rows - 2, 1].max
 
-    def load_document
-      @render_width = target_render_width
-      @document = @source.load(@render_width)
-      @viewport = Viewport.new(total: @document.size, height: body_height)
-      @tree = UI::TreePane.new(@document)
-    end
-
     def target_render_width = page_width.clamp(MIN_PAGE_WIDTH, MAX_PAGE_WIDTH)
 
     def relayout
       if target_render_width == @render_width
         @viewport.resize(total: @document.size, height: body_height)
       else
-        reload_keeping_position
+        restore(snapshot)
       end
-    end
-
-    def reload_keeping_position
-      node = current_node
-      titles = node.lineage.drop(1).map(&:title)
-      offset = @viewport.top - node.start_line
-      load_document
-      target = @document.node_for_path(titles)
-      @viewport.scroll_to(target.start_line + offset)
-      @pinned_line = target.start_line
-      repeat_search if @search
     end
 
     def current_node
@@ -81,15 +74,19 @@ module BMan
 
     def breadcrumb = UI::Breadcrumb.new(current_node, @cols)
 
+    def tree_filter = @search&.found? ? @search.visible_nodes : nil
+
     def render
+      return draw_help if @mode == :help
+
       @tree.current = current_node
-      @tree.filter = @search&.found? ? @search.visible_nodes : nil
+      @tree.filter = tree_filter
 
       screen = UI::Screen.new
       breadcrumb.draw(screen, 0, active: @dropdown&.segment)
       draw_tree(screen) if tree_visible?
       draw_page(screen)
-      UI::StatusBar.new(mode: @mode, search: @search, progress: @viewport.progress).draw(screen, @rows - 1, @cols)
+      draw_status(screen)
       @dropdown&.draw(screen)
       @terminal.draw(screen)
     end
@@ -100,13 +97,26 @@ module BMan
       body_height.times { |line| screen.put(1 + line, tree_width, UI::Ansi.paint("│", :dim)) }
     end
 
+    def draw_status(screen)
+      status = UI::StatusBar.new(
+        mode: @mode, search: @search, progress: @viewport.progress, notice: @notice,
+        previous: @history.previous, upcoming: @history.upcoming
+      )
+      status.draw(screen, @rows - 1, @cols)
+    end
+
     def draw_page(screen)
       body_height.times { |line| screen.put(1 + line, page_col - 1, " ") }
       area = UI::Screen::Area.new(row: 1, col: page_col, width: page_width, height: body_height)
-      UI::PagePane.new(document: @document, viewport: @viewport, search: @search).draw(screen, area)
+      pane = UI::PagePane.new(
+        document: @document, viewport: @viewport, search: @search, selected: @selected, hints: @hints
+      )
+      pane.draw(screen, area)
     end
 
     def handle(event)
+      @notice = nil
+
       case event
       in :resize then handle_resize
       in :interrupt
@@ -121,14 +131,17 @@ module BMan
     def handle_resize
       measure
       close_menu if @mode == :menu
+      stop_hints if @mode == :hint
       @mode = :page if @mode == :tree && !tree_visible?
       relayout
+      @help&.resize(body_height)
     end
 
     def handle_page_key(key)
       case key
       in "q" then @running = false
-      in "j" | :down | :enter then scroll(1)
+      in "j" | :down then scroll(1)
+      in :enter then activate
       in "k" | :up then scroll(-1)
       in " " | "f" | :page_down then scroll(body_height - 1)
       in "b" | :page_up then scroll(1 - body_height)
@@ -145,6 +158,13 @@ module BMan
       in :tab then focus_tree
       in "]" then jump_heading(1)
       in "[" then jump_heading(-1)
+      in "}" then select_reference(1)
+      in "{" then select_reference(-1)
+      in "r" then start_hints
+      in "?" then open_help
+      in :ctrl_bracket then follow_selected
+      in :backspace | :ctrl_left | :ctrl_o then go_back
+      in :ctrl_right | :ctrl_backslash then go_forward
       else nil
       end
     end
@@ -191,14 +211,18 @@ module BMan
 
     def handle_mouse(mouse)
       return handle_menu_mouse(mouse) if @mode == :menu
+      return handle_help_mouse(mouse) if @mode == :help
 
-      @mode = :page if @mode == :typing
+      confirm_search if @mode == :typing
+      stop_hints if @mode == :hint
       over_tree = tree_visible? && mouse.col < tree_width
 
       case mouse.action
       in :wheel_up then over_tree ? @tree.scroll(-WHEEL_STEP) : scroll(-WHEEL_STEP)
       in :wheel_down then over_tree ? @tree.scroll(WHEEL_STEP) : scroll(WHEEL_STEP)
       in :click then click(mouse, over_tree)
+      in :back then go_back
+      in :forward then go_forward
       end
     end
 
@@ -209,6 +233,8 @@ module BMan
       elsif over_tree && mouse.row <= body_height
         node = @tree.click(mouse.row - 1, mouse.col)
         jump_to(node) if node
+      elsif (reference = reference_under(mouse))
+        follow(reference)
       end
     end
 
@@ -222,6 +248,7 @@ module BMan
 
         close_menu
         click(mouse, false) if mouse.row.zero?
+      else nil
       end
     end
 
@@ -256,19 +283,14 @@ module BMan
     end
 
     def start_search
-      @origin = { top: @viewport.top, pinned: @pinned_line }
+      @origin = snapshot
       @mode = :typing
       @search = Search.new(@document, "")
     end
 
     def update_search(query)
-      @search = Search.new(@document, query, origin: @origin[:top])
+      @search = Search.new(@document, query, origin: @origin.top.resolve(@document))
       @search.found? ? show_match : restore_origin
-    end
-
-    def repeat_search
-      @search = Search.new(@document, @search.query, origin: @viewport.top)
-      show_match if @search.found?
     end
 
     def confirm_search
@@ -287,13 +309,13 @@ module BMan
     end
 
     def clear_search
-      @search = nil
+      @search = @selected = nil
       @mode = :page
     end
 
     def restore_origin
-      @viewport.scroll_to(@origin[:top])
-      @pinned_line = @origin[:pinned]
+      @selected = nil
+      restore_scroll(@origin)
     end
 
     def next_match(step)
@@ -301,9 +323,10 @@ module BMan
     end
 
     def show_match
-      line = @search.current.line
-      @viewport.reveal(line, heading: @document.node_at(line).start_line)
-      @pinned_line = line
+      match = @search.current
+      @viewport.reveal(match.line, heading: @document.node_at(match.line).start_line)
+      @selected = @document.reference_at(match.line, match.columns)
+      @pinned_line = match.line
     end
 
     def deepest_segment

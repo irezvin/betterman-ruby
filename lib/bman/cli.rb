@@ -19,12 +19,11 @@ module BMan
       return help if @arguments.empty? || @arguments.intersect?(["-h", "--help"])
 
       outline = @arguments.delete("--outline")
-      source = ManSource.new(@arguments)
 
       if outline || !interactive?
-        print_outline(source.load(80))
+        print_outline(ManSource.new(@arguments).load(80))
       else
-        App.new(source).run
+        App.new(Library.new, @arguments).run
       end
       0
     rescue Error => error

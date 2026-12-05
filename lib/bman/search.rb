@@ -20,6 +20,10 @@ module BMan
       current
     end
 
+    def select(position)
+      @index = position.clamp(0, matches.size - 1) if found? && position
+    end
+
     def matches_on(line) = matches_by_line.fetch(line, [])
 
     def visible_nodes
