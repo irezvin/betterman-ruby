@@ -1,0 +1,4 @@
+#!/usr/bin/env ruby
+require_relative "../lib/bman"
+
+exit BMan::CLI.new(ARGV).run
