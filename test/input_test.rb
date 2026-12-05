@@ -6,4 +6,12 @@ class InputTest < Minitest::Test
 
     assert_equal ["n", :up, BMan::UI::Input::Mouse.new(action: :click, row: 2, col: 9), :escape], events
   end
+
+  def test_treats_shift_tab_like_tab
+    assert_equal [:tab, :tab], BMan::UI::Input.parse("\t\e[Z")
+  end
+
+  def test_parses_the_match_navigation_chords
+    assert_equal [:ctrl_n, :ctrl_p], BMan::UI::Input.parse("\u000E\u0010")
+  end
 end

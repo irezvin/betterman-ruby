@@ -140,7 +140,7 @@ module BMan
       in "n" then next_match(1)
       in "p" | "N" then next_match(-1)
       in :escape then clear_search
-      in "o" then open_menu(deepest_segment)
+      in "m" | "o" then open_menu(deepest_segment)
       in "t" then toggle_tree
       in :tab then focus_tree
       in "]" then jump_heading(1)
@@ -153,6 +153,8 @@ module BMan
       case key
       in "j" | :down then @tree.move(1)
       in "k" | :up then @tree.move(-1)
+      in :page_down then @tree.move_page(1)
+      in :page_up then @tree.move_page(-1)
       in "l" | :right then @tree.expand
       in "h" | :left then @tree.collapse
       in :enter then jump_to(@tree.cursor) if @tree.cursor
@@ -164,7 +166,10 @@ module BMan
     def handle_typing_key(key)
       case key
       in :enter then confirm_search
+      in :tab then confirm_search_in_tree
       in :escape then cancel_search
+      in :ctrl_n then next_match(1)
+      in :ctrl_p then next_match(-1)
       in :backspace
         @search.query.empty? ? cancel_search : update_search(@search.query[...-1])
       in String then update_search(@search.query + key)
@@ -179,7 +184,7 @@ module BMan
       in "l" | :right then descend_menu
       in "h" | :left then ascend_menu
       in :enter then choose(@dropdown.selected)
-      in :escape | "q" | "o" then close_menu
+      in :escape | "q" | "m" | "o" then close_menu
       else nil
       end
     end
@@ -269,6 +274,11 @@ module BMan
     def confirm_search
       @mode = :page
       @search = nil if @search.query.empty?
+    end
+
+    def confirm_search_in_tree
+      confirm_search
+      focus_tree
     end
 
     def cancel_search

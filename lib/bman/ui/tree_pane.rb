@@ -53,9 +53,15 @@ module BMan
         @follow = true
       end
 
+      def move_page(direction)
+        step = direction * [@height - 1, 1].max
+        shift_offset(step)
+        move(step)
+      end
+
       def scroll(step)
         @follow = false
-        @offset = (@offset + step).clamp(0, [rows.size - @height, 0].max)
+        shift_offset(step)
       end
 
       def expand
@@ -127,8 +133,14 @@ module BMan
           @offset = position if position < @offset
           @offset = position - @height + 1 if position >= @offset + @height
         end
-        @offset = @offset.clamp(0, [visible.size - @height, 0].max)
+        @offset = @offset.clamp(0, max_offset(visible))
       end
+
+      def shift_offset(step)
+        @offset = (@offset + step).clamp(0, max_offset(rows))
+      end
+
+      def max_offset(visible) = [visible.size - @height, 0].max
 
       def render(row, width, focused)
         return " " * width unless row

@@ -2,10 +2,10 @@ module BMan
   module UI
     class StatusBar
       HINTS = {
-        page: "/ search  o menu  tab tree  t sidebar  [ ] headings  q quit",
+        page: "/ search  m menu  tab tree  t sidebar  [ ] headings  q quit",
         tree: "j/k move  h/l fold  enter open  tab page  q quit",
         menu: "j/k move  h/l level  enter open  esc close",
-        typing: "enter confirm  esc cancel",
+        typing: "^n next  ^p previous  enter confirm  tab to tree  esc cancel",
         found: "n next  p previous  / new search  esc clear"
       }.freeze
 

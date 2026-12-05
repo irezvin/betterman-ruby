@@ -27,9 +27,11 @@ ln -s "$PWD/bin/bman" ~/.local/bin/bman
 | `]` `[` | next and previous heading |
 | `/` | incremental search |
 | `n` `p` | next and previous match |
+| `tab` while typing the search | confirm it and move focus to the filtered tree |
+| `ctrl-n` `ctrl-p` | next and previous match while still typing the search |
 | `esc` | clear the search and the tree filter |
-| `o`, or click the top bar | menu of neighbouring headings |
-| `tab` | move focus to the tree (`j` `k` `h` `l` `enter`) |
+| `m` or `o`, or click the top bar | menu of neighbouring headings |
+| `tab` or `shift-tab` | switch focus between page and tree (`j` `k` `h` `l` `enter`, `pgup` `pgdn`) |
 | `t` | show or hide the tree |
 | `q` | quit |
 
