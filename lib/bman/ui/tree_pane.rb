@@ -4,11 +4,11 @@ module BMan
       Row = Data.define(:node, :level, :expanded)
 
       attr_reader :cursor
-      attr_writer :filter
 
       def initialize(document)
         @document = document
         @toggled = {}
+        @toggled_in_filter = {}
         @filter = nil
         @current = document.root
         @cursor = nil
@@ -22,6 +22,13 @@ module BMan
 
         @current = node
         @follow = true
+      end
+
+      def filter=(nodes)
+        return if nodes.equal?(@filter)
+
+        @filter = nodes
+        @toggled_in_filter = {}
       end
 
       def rows
@@ -77,7 +84,7 @@ module BMan
       def collapse
         return unless @cursor
 
-        if expanded?(@cursor) && !@cursor.leaf?
+        if expanded?(@cursor) && foldable?(@cursor)
           toggle(@cursor)
         elsif !@cursor.parent.root?
           @cursor = @cursor.parent
@@ -90,7 +97,7 @@ module BMan
         return unless row
 
         marker_column = row.level * 2
-        if !row.node.leaf? && column.between?(marker_column, marker_column + 1)
+        if foldable?(row.node) && column.between?(marker_column, marker_column + 1)
           toggle(row.node)
           @follow = false
           nil
@@ -102,24 +109,27 @@ module BMan
       private
 
       def rows_under(node, level)
-        children = node.children
-        children = children.select { |child| @filter.include?(child) } if @filter
-
-        children.flat_map do |child|
+        shown_children(node).flat_map do |child|
           expanded = expanded?(child)
           nested = expanded ? rows_under(child, level + 1) : []
           [Row.new(node: child, level: level, expanded: expanded), *nested]
         end
       end
 
-      def expanded?(node)
-        return true if @filter
+      def shown_children(node)
+        @filter ? node.children.select { |child| @filter.include?(child) } : node.children
+      end
 
-        @toggled.fetch(node) { @current.lineage.include?(node) }
+      def foldable?(node) = !shown_children(node).empty?
+
+      def toggles = @filter ? @toggled_in_filter : @toggled
+
+      def expanded?(node)
+        toggles.fetch(node) { !@filter.nil? || @current.lineage.include?(node) }
       end
 
       def toggle(node)
-        @toggled[node] = !expanded?(node)
+        toggles[node] = !expanded?(node)
       end
 
       def nearest_visible(node)
@@ -145,7 +155,7 @@ module BMan
       def render(row, width, focused)
         return " " * width unless row
 
-        marker = if row.node.leaf? then "  "
+        marker = if !foldable?(row.node) then "  "
                  elsif row.expanded then "▾ "
                  else "▸ "
                  end
