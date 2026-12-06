@@ -148,3 +148,7 @@ own layout gets a class like `lib/bman/diff_source.rb`: subclass `FileSource`, l
 | `lib/bman/ui/` | terminal input and the on-screen widgets |
 
 A good reading order is the order of this table.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
